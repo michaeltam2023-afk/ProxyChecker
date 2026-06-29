@@ -1,0 +1,8 @@
+/__pycache__/*.pyc
+/controllers/__pycache__/*.pyc
+/models/__pycache__/*.pyc
+/services/__pycache__/*.pyc
+/storage/__pycache__/*.pyc
+/tests/__pycache__/*.pyc
+/utils/__pycache__/*.pyc
+/views/__pycache__/*.pyc
