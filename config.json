@@ -1,0 +1,5 @@
+{
+  "test_url": "http://httpbin.org/get",
+  "check_interval": 30,
+  "auto_check": false
+}
