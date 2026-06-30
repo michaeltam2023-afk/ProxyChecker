@@ -83,6 +83,10 @@ class ProxyImporter:
         timeout = aiohttp.ClientTimeout(total=self.fetch_timeout)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.get(api_url) as resp:
+                # HTTP 层错误检查
+                if resp.status != 200:
+                    text = await resp.text()
+                    raise ValueError(f"HTTP {resp.status}: {text[:200]}")
                 text = await resp.text()
 
         # 尝试解析完整 JSON

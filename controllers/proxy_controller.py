@@ -113,8 +113,9 @@ class ProxyController(QObject):
         try:
             items = await self.importer.fetch_from_api(api_url)
         except Exception as e:
-            self._log(f"提取失败，请检查链接：{e}", error=True)
-            self.info_message.emit("提取失败", f"提取失败，请检查链接\n{e}")
+            msg = str(e)
+            self._log(f"提取失败：{msg}", error=True)
+            self.info_message.emit("提取失败", msg)
             return
         added = self.import_items(items)
         self._log(f"API 提取完成：共 {len(items)} 条，新增 {added} 条")
