@@ -41,9 +41,9 @@ class ProxyImporter:
             s = val.strip()
             if not s:
                 return None
-            # 尝试时间戳
+            # 尝试字符串时间戳
             try:
-                return datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
+                return datetime.fromtimestamp(float(s))
             except (ValueError, OSError, OverflowError):
                 pass
         return None
@@ -105,8 +105,11 @@ class ProxyImporter:
     def parse_file(self, file_path: str) -> List[str]:
         """解析本地 .txt 文件，返回有效 ip:port 列表。
 
-        过滤空行及不含 `:` 的无效行。
-        文件不存在或编码错误抛出异常（由上层捕获）。
+        支持两种格式：
+        1) 纯文本：每行 ip:port
+        2) JSON Lines：每行 {"ip":"x.x.x.x","port":1234,...}（invalid_proxies.txt 格式）
+
+        过滤空行及无效行。文件不存在或编码错误抛出异常。
         """
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"文件不存在: {file_path}")
@@ -124,9 +127,27 @@ class ProxyImporter:
 
         for ln in lines:
             ln = ln.strip()
-            if not ln or ":" not in ln:
+            if not ln:
                 continue
-            result.append(ln)
+            # 先尝试 JSON 行（兼容 invalid_proxies.txt 格式）
+            if ln.startswith("{"):
+                try:
+                    d = json.loads(ln)
+                    ip = d.get("ip")
+                    port = d.get("port")
+                    if ip is not None and port is not None:
+                        try:
+                            port_i = int(port)
+                            if 0 < port_i <= 65535:
+                                result.append(f"{str(ip).strip()}:{port_i}")
+                                continue
+                        except (TypeError, ValueError):
+                            pass
+                except (json.JSONDecodeError, TypeError, ValueError):
+                    pass
+            # 回退到纯 ip:port
+            if ":" in ln:
+                result.append(ln)
         return result
 
     @staticmethod
