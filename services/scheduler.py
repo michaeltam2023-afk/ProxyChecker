@@ -89,7 +89,8 @@ class ProxyScheduler:
         self._running = True
         self._stop_event.clear()
         self._fail_streak = 0
-        self._task = asyncio.create_task(self._loop())
+        # 使用 ensure_future 兼容 Qt/qasync 启动时序（循环已设置但尚未运行）
+        self._task = asyncio.ensure_future(self._loop())
 
     async def stop(self) -> None:
         """停止调度循环，等待当前轮次完成后退出。"""

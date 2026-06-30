@@ -1,13 +1,18 @@
 """无效代理持久化（invalid_proxies.txt）。
 
 采用内存 Set 去重 + 增量追加，避免每次写入前读取全文。
+
+存储格式：JSON Lines（每行一个 ProxyItem 序列化字典）。
+为向后兼容，加载时若某行非 JSON，则按纯 ip:port 字符串解析。
 """
 from __future__ import annotations
 
+import json
 import os
-from typing import Iterable, List, Set
+from typing import Iterable, List, Optional, Set
 
 from config import INVALID_PROXIES_FILE
+from models.proxy_item import ProxyItem
 
 
 class InvalidStorage:
@@ -24,10 +29,11 @@ class InvalidStorage:
     def path(self) -> str:
         return self._path
 
-    def load(self) -> List[str]:
+    def load(self) -> List[ProxyItem]:
         """启动时加载已存无效代理列表，并填充内存集合。
 
         文件不存在时返回空列表。
+        兼容旧纯文本格式与 JSON Lines 格式。
         """
         self._on_disk = set()
         if not os.path.exists(self._path):
@@ -39,37 +45,52 @@ class InvalidStorage:
             return []
         # 去重保序
         seen: Set[str] = set()
-        result: List[str] = []
+        result: List[ProxyItem] = []
         for ln in lines:
-            if ln not in seen:
-                seen.add(ln)
-                result.append(ln)
+            item: Optional[ProxyItem] = None
+            # 优先尝试 JSON 行
+            if ln.startswith("{"):
+                try:
+                    d = json.loads(ln)
+                    item = ProxyItem.from_dict(d)
+                except (json.JSONDecodeError, TypeError, ValueError):
+                    item = None
+            # 回退到纯 ip:port
+            if item is None:
+                item = ProxyItem.from_addr(ln)
+            if item is None:
+                continue
+            if item.addr in seen:
+                continue
+            seen.add(item.addr)
+            result.append(item)
         self._on_disk = seen
         return result
 
-    def add_many(self, addrs: Iterable[str]) -> List[str]:
-        """增量写入多个无效代理；返回真正新写入磁盘的地址列表。
+    def add_many(self, items: Iterable[ProxyItem]) -> List[ProxyItem]:
+        """增量写入多个无效代理；返回真正新写入磁盘的条目列表。
 
         已存在的不会重复写入。
         """
-        newly: List[str] = []
+        newly: List[ProxyItem] = []
         to_write: List[str] = []
-        for a in addrs:
-            a = (a or "").strip()
-            if not a or a in self._on_disk:
+        for it in items:
+            if not isinstance(it, ProxyItem):
                 continue
-            self._on_disk.add(a)
-            to_write.append(a)
-            newly.append(a)
+            if it.addr in self._on_disk:
+                continue
+            self._on_disk.add(it.addr)
+            to_write.append(json.dumps(it.to_dict(), ensure_ascii=False))
+            newly.append(it)
         if to_write:
             try:
                 with open(self._path, "a", encoding="utf-8") as f:
-                    for a in to_write:
-                        f.write(a + "\n")
+                    for line in to_write:
+                        f.write(line + "\n")
             except OSError:
                 # 写入失败：回滚内存集合
-                for a in to_write:
-                    self._on_disk.discard(a)
+                for it in newly:
+                    self._on_disk.discard(it.addr)
                 newly = []
         return newly
 

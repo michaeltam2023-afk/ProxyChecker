@@ -1,18 +1,20 @@
 """代理导入功能（业务逻辑，无 GUI 依赖）。
 
 包含：
-- API 提取：异步 GET 请求，解析 JSON，提取 ip:port。
+- API 提取：异步 GET 请求，解析 JSON，提取 ip:port + expire_time。
 - 本地文件解析：逐行读取 .txt，过滤无效行。
 """
 from __future__ import annotations
 
 import json
 import os
-from typing import List, Tuple
+from datetime import datetime
+from typing import List, Optional
 
 import aiohttp
 
 from config import DEFAULT_FETCH_TIMEOUT
+from models import ProxyItem
 
 
 class ProxyImporter:
@@ -21,13 +23,38 @@ class ProxyImporter:
     def __init__(self, fetch_timeout: int = DEFAULT_FETCH_TIMEOUT) -> None:
         self.fetch_timeout = fetch_timeout
 
-    async def fetch_from_api(self, api_url: str) -> List[str]:
+    @staticmethod
+    def _parse_expire_time(rec: dict) -> Optional[datetime]:
+        """解析 API 返回的 expire_time 字段。
+
+        支持：int/float 时间戳、ISO 字符串、datetime 字符串。
+        """
+        val = rec.get("expire_time")
+        if val is None:
+            return None
+        if isinstance(val, (int, float)):
+            try:
+                return datetime.fromtimestamp(float(val))
+            except (OSError, ValueError, OverflowError):
+                return None
+        if isinstance(val, str):
+            s = val.strip()
+            if not s:
+                return None
+            # 尝试时间戳
+            try:
+                return datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
+            except (ValueError, OSError, OverflowError):
+                pass
+        return None
+
+    async def fetch_from_api(self, api_url: str) -> List[ProxyItem]:
         """从 API 提取代理列表。
 
         预期返回 JSON：
-            {"status":"success","data":[{"ip":"x.x.x.x","port":40009}]}
+            {"status":"success","data":[{"ip":"x.x.x.x","port":40009,"expire_time":1234567890}]}
 
-        成功返回 `ip:port` 字符串列表；失败抛出异常（由上层捕获处理）。
+        成功返回 ProxyItem 列表（含 expire_time）；失败抛出异常。
         """
         if not isinstance(api_url, str) or not api_url:
             raise ValueError("API 地址为空")
@@ -53,7 +80,7 @@ class ProxyImporter:
             else:
                 raise ValueError("返回 JSON 缺少 data 数组")
 
-        result: List[str] = []
+        result: List[ProxyItem] = []
         for rec in items:
             if not isinstance(rec, dict):
                 continue
@@ -67,7 +94,12 @@ class ProxyImporter:
                 continue
             if port_i <= 0 or port_i > 65535:
                 continue
-            result.append(f"{str(ip).strip()}:{port_i}")
+            expire_time = self._parse_expire_time(rec)
+            item = ProxyItem.from_addr(
+                f"{str(ip).strip()}:{port_i}", expire_time=expire_time
+            )
+            if item is not None:
+                result.append(item)
         return result
 
     def parse_file(self, file_path: str) -> List[str]:

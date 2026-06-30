@@ -1,5 +1,5 @@
 {
-  "test_url": "http://httpbin.org/get",
-  "check_interval": 30,
-  "auto_check": false
+  "test_url": "https://www.baidu.com",
+  "check_interval": 10,
+  "auto_check": true
 }

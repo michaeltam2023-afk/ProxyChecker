@@ -28,7 +28,7 @@ from config import MIN_CHECK_INTERVAL, MAX_CHECK_INTERVAL
 from controllers import ProxyController
 from models import ProxyModel
 from .log_widget import LogWidget
-from .proxy_list_view import ProxyListView
+from .proxy_list_view import ProxyTableView
 
 
 class MainWindow(QMainWindow):
@@ -139,7 +139,7 @@ class MainWindow(QMainWindow):
         lv = QVBoxLayout(left)
         lv.setContentsMargins(0, 0, 0, 0)
         lv.addWidget(QLabel("✅ 有效代理 (Active)"))
-        self.left_view = ProxyListView(side="active")
+        self.left_view = ProxyTableView(side="active")
         self.left_view.setModel(self.controller.active_model)
         self.left_view.check_selected.connect(self._on_left_check_selected)
         self.left_view.remove_selected.connect(self._on_left_remove_selected)
@@ -151,7 +151,7 @@ class MainWindow(QMainWindow):
         rv = QVBoxLayout(right)
         rv.setContentsMargins(0, 0, 0, 0)
         rv.addWidget(QLabel("❌ 失效代理 (Invalid)"))
-        self.right_view = ProxyListView(side="invalid")
+        self.right_view = ProxyTableView(side="invalid")
         self.right_view.setModel(self.controller.invalid_model)
         self.right_view.remove_selected.connect(self._on_right_remove_selected)
         self.right_view.export_selected.connect(self._on_right_export_selected)

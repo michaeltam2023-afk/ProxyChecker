@@ -9,7 +9,7 @@
 """
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from PySide6.QtCore import QObject, Signal
 
@@ -31,7 +31,7 @@ class ProxyController(QObject):
     proxy_counts_changed = Signal(int, int)  # (有效数, 无效数)
     info_message = Signal(str, str)       # (标题, 内容) 弹窗提示
 
-    def __init__(self, parent: QObject = None) -> None:
+    def __init__(self, parent: Optional[QObject] = None) -> None:
         super().__init__(parent)
 
         # 模型
@@ -66,28 +66,34 @@ class ProxyController(QObject):
 
     # ---------- 启动加载 ----------
     def _load_invalid_from_disk(self) -> None:
-        addrs = self.invalid_storage.load()
-        if addrs:
-            items = [ProxyItem.from_addr(a) for a in addrs]
-            items = [it for it in items if it is not None]
+        items = self.invalid_storage.load()
+        if items:
             self.invalid_model.add_items(items)
             self._emit_counts()
-            self._log(f"从磁盘加载 {len(addrs)} 个无效代理")
+            self._log(f"从磁盘加载 {len(items)} 个无效代理")
 
     # ---------- 去重导入 ----------
     def import_addrs(self, addrs: List[str]) -> int:
         """导入一组 ip:port，全局去重（左右两侧），返回实际新增数。"""
-        added = 0
-        new_items: List[ProxyItem] = []
+        items: List[ProxyItem] = []
         for a in addrs:
             a = (a or "").strip()
             if not a:
                 continue
             item = ProxyItem.from_addr(a)
+            if item is not None:
+                items.append(item)
+        return self.import_items(items)
+
+    def import_items(self, items: List[ProxyItem]) -> int:
+        """导入一组 ProxyItem，全局去重（左右两侧），返回实际新增数。"""
+        added = 0
+        new_items: List[ProxyItem] = []
+        for item in items:
             if item is None:
                 continue
             if self.active_model.contains(item) or self.invalid_model.contains(item):
-                self._log(f"已跳过重复代理：{a}")
+                self._log(f"已跳过重复代理：{item.addr}")
                 continue
             new_items.append(item)
         if new_items:
@@ -105,13 +111,13 @@ class ProxyController(QObject):
 
     async def _fetch_from_api_async(self, api_url: str) -> None:
         try:
-            addrs = await self.importer.fetch_from_api(api_url)
+            items = await self.importer.fetch_from_api(api_url)
         except Exception as e:
             self._log(f"提取失败，请检查链接：{e}", error=True)
             self.info_message.emit("提取失败", f"提取失败，请检查链接\n{e}")
             return
-        added = self.import_addrs(addrs)
-        self._log(f"API 提取完成：共 {len(addrs)} 条，新增 {added} 条")
+        added = self.import_items(items)
+        self._log(f"API 提取完成：共 {len(items)} 条，新增 {added} 条")
 
     # ---------- 文件导入 ----------
     def import_from_file(self, file_path: str) -> None:
@@ -209,19 +215,28 @@ class ProxyController(QObject):
     # ---------- 结果应用：迁移失效代理 ----------
     def _apply_results(self, results: Dict[Tuple[str, int], Tuple[bool, str]]) -> None:
         invalid_addrs: List[str] = []
+        invalid_items: List[ProxyItem] = []
+        # 先找到有效池中的原始条目，然后标记失效
+        active_items_map = {it.addr: it for it in self.active_model.get_items()}
         for (ip, port), (ok, _reason) in results.items():
             if not ok:
-                invalid_addrs.append(f"{ip}:{port}")
+                addr = f"{ip}:{port}"
+                invalid_addrs.append(addr)
+                # 优先使用已有条目（保留 obtained_at 和 expire_time）
+                item = active_items_map.get(addr)
+                if item is None:
+                    item = ProxyItem.from_addr(addr)
+                if item is not None:
+                    item.invalidate()  # 设置 invalidated_at = now()
+                    invalid_items.append(item)
         if not invalid_addrs:
             return
         # 1) 从有效列表移除
         self.active_model.remove_addrs(invalid_addrs)
         # 2) 加入无效列表（模型去重）
-        items = [ProxyItem.from_addr(a) for a in invalid_addrs]
-        items = [it for it in items if it is not None]
-        self.invalid_model.add_items(items)
+        self.invalid_model.add_items(invalid_items)
         # 3) 持久化（增量去重）
-        newly = self.invalid_storage.add_many(invalid_addrs)
+        newly = self.invalid_storage.add_many(invalid_items)
         if newly:
             self._log(f"新增 {len(newly)} 个无效代理已写入磁盘")
         self._emit_counts()
