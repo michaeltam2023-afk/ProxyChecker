@@ -24,6 +24,9 @@ class ProxyTableView(QTableView):
     remove_selected = Signal(list)   # 移除/删除选中
     export_selected = Signal(list)   # 导出选中（右侧）
 
+    # 默认列宽（可手动拖动调整）：地址, 省份, 城市, 运营商, 获取时间, 服务器失效, 实际失效, 有效时长
+    _DEFAULT_COLUMN_WIDTHS = [160, 70, 70, 70, 150, 150, 150, 100]
+
     def __init__(self, side: str = "active", parent=None) -> None:
         """side: 'active' 或 'invalid'，决定右键菜单项。"""
         super().__init__(parent)
@@ -38,14 +41,24 @@ class ProxyTableView(QTableView):
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(self._show_menu)
 
-        # 表头自适应
-        self.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        # 表头：可调整列宽，可排序
+        self.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self.horizontalHeader().setStretchLastSection(True)
+        self.horizontalHeader().setSortIndicatorShown(True)
         self.verticalHeader().setDefaultSectionSize(24)
         self.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
 
         # 交替行色
         self.setAlternatingRowColors(True)
-        self.setSortingEnabled(False)
+        self.setSortingEnabled(True)
+
+    def setModel(self, model) -> None:  # noqa: N802
+        """设置模型后应用默认列宽。"""
+        super().setModel(model)
+        header = self.horizontalHeader()
+        for i, w in enumerate(self._DEFAULT_COLUMN_WIDTHS):
+            if i < header.count():
+                header.resizeSection(i, w)
 
     def get_selected_addrs(self) -> List[str]:
         """返回当前选中行的 addr 列表（按选中顺序去重保序）。"""

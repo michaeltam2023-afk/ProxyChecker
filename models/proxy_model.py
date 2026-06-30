@@ -22,6 +22,9 @@ from .proxy_item import ProxyItem
 # 列标题
 COLUMNS: List[str] = [
     "代理地址",
+    "省份",
+    "城市",
+    "运营商",
     "获取时间",
     "服务器失效时间",
     "实际失效时间",
@@ -98,14 +101,52 @@ class ProxyModel(QAbstractTableModel):
         if col == 0:
             return item.addr
         if col == 1:
-            return _fmt_dt(item.obtained_at)
+            return item.province or "-"
         if col == 2:
-            return _fmt_dt(item.expire_time)
+            return item.city or "-"
         if col == 3:
-            return _fmt_dt(item.invalidated_at)
+            return item.isp or "-"
         if col == 4:
+            return _fmt_dt(item.obtained_at)
+        if col == 5:
+            return _fmt_dt(item.expire_time)
+        if col == 6:
+            return _fmt_dt(item.invalidated_at)
+        if col == 7:
             return item.duration_str
         return None
+
+    def sort(self, column: int, order: Qt.SortOrder = Qt.SortOrder.AscendingOrder) -> None:  # noqa: N802
+        """排序支持。"""
+        self.layoutAboutToBeChanged.emit()
+        reverse = order == Qt.SortOrder.DescendingOrder
+        self._items.sort(
+            key=lambda item: self._get_sort_key(item, column),
+            reverse=reverse,
+        )
+        self.layoutChanged.emit()
+
+    def _get_sort_key(self, item: ProxyItem, column: int):
+        """获取排序键值。"""
+        from datetime import datetime
+
+        if column == 0:
+            return item.addr
+        if column == 1:
+            return item.province or ""
+        if column == 2:
+            return item.city or ""
+        if column == 3:
+            return item.isp or ""
+        if column == 4:
+            return item.obtained_at
+        if column == 5:
+            return item.expire_time or datetime.min
+        if column == 6:
+            return item.invalidated_at or datetime.min
+        if column == 7:
+            return item.duration_seconds or 0
+        return ""
 
     # ---------- 业务方法 ----------
     def add_item(self, item: ProxyItem) -> bool:

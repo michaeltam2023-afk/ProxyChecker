@@ -123,13 +123,13 @@ class ProxyController(QObject):
     def import_from_file(self, file_path: str) -> None:
         """UI 触发：从本地文件导入。"""
         try:
-            addrs = self.importer.parse_file(file_path)
+            items = self.importer.parse_file(file_path)
         except Exception as e:
             self._log(f"文件导入失败：{e}", error=True)
             self.info_message.emit("导入失败", f"文件导入失败\n{e}")
             return
-        added = self.import_addrs(addrs)
-        self._log(f"文件导入完成：共 {len(addrs)} 条，新增 {added} 条")
+        added = self.import_items(items)
+        self._log(f"文件导入完成：共 {len(items)} 条，新增 {added} 条")
 
     # ---------- 单代理手动检测 ----------
     def check_single(self, addr: str) -> None:

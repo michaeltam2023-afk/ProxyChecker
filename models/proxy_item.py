@@ -60,6 +60,9 @@ class ProxyItem:
     Attributes:
         ip: 代理 IP 地址。
         port: 代理端口。
+        province: 省份。
+        city: 城市。
+        isp: 运营商。
         obtained_at: 代理被获取/导入的时间（加入有效池的时刻）。
         expire_time: 服务器返回的失效时间（API 声明的有效期截止）。
         invalidated_at: 程序实际判定失效的时间（迁移至无效池的时刻）。
@@ -67,6 +70,9 @@ class ProxyItem:
 
     ip: str
     port: int
+    province: Optional[str] = None
+    city: Optional[str] = None
+    isp: Optional[str] = None
     obtained_at: datetime = field(default_factory=datetime.now)
     expire_time: Optional[datetime] = None
     invalidated_at: Optional[datetime] = None
@@ -103,6 +109,9 @@ class ProxyItem:
     def from_addr(
         cls,
         addr: str,
+        province: Optional[str] = None,
+        city: Optional[str] = None,
+        isp: Optional[str] = None,
         obtained_at: Optional[datetime] = None,
         expire_time: Optional[datetime] = None,
         invalidated_at: Optional[datetime] = None,
@@ -127,6 +136,9 @@ class ProxyItem:
         return cls(
             ip=ip,
             port=port,
+            province=province,
+            city=city,
+            isp=isp,
             obtained_at=obtained_at if obtained_at is not None else datetime.now(),
             expire_time=expire_time,
             invalidated_at=invalidated_at,
@@ -137,6 +149,9 @@ class ProxyItem:
         return {
             "ip": self.ip,
             "port": self.port,
+            "province": self.province,
+            "city": self.city,
+            "isp": self.isp,
             "obtained_at": self.obtained_at.isoformat(),
             "expire_time": self.expire_time.isoformat() if self.expire_time else None,
             "invalidated_at": self.invalidated_at.isoformat()
@@ -162,6 +177,9 @@ class ProxyItem:
         return cls(
             ip=str(ip).strip(),
             port=port_i,
+            province=d.get("province"),
+            city=d.get("city"),
+            isp=d.get("isp"),
             obtained_at=parse_datetime(d.get("obtained_at")) or datetime.now(),
             expire_time=parse_datetime(d.get("expire_time")),
             invalidated_at=parse_datetime(d.get("invalidated_at")),
