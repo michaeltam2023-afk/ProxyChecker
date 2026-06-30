@@ -19,6 +19,7 @@ INVALID_PROXIES_FILE: str = os.path.join(APP_ROOT, "invalid_proxies.txt")
 DEFAULT_TEST_URL: str = "http://httpbin.org/get"
 DEFAULT_CHECK_INTERVAL: int = 30  # 秒
 DEFAULT_AUTO_CHECK: bool = False
+DEFAULT_API_FETCH_URL: str = ""  # 代理提取地址
 
 # 检测周期范围
 MIN_CHECK_INTERVAL: int = 5
@@ -45,6 +46,7 @@ class AppConfig:
     test_url: str = DEFAULT_TEST_URL
     check_interval: int = DEFAULT_CHECK_INTERVAL
     auto_check: bool = DEFAULT_AUTO_CHECK
+    api_fetch_url: str = DEFAULT_API_FETCH_URL  # 代理提取地址
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -67,6 +69,10 @@ class AppConfig:
         ac = data.get("auto_check")
         if isinstance(ac, bool):
             cfg.auto_check = ac
+        # api_fetch_url
+        api = data.get("api_fetch_url")
+        if isinstance(api, str):
+            cfg.api_fetch_url = api
         return cfg
 
 

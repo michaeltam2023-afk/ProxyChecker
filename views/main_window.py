@@ -191,15 +191,17 @@ class MainWindow(QMainWindow):
         c.info_message.connect(self._show_info)
 
         # 编辑框失去焦点时保存配置
+        self.edt_api.editingFinished.connect(self._on_api_fetch_url_changed)
         self.edt_test_url.editingFinished.connect(self._on_test_url_changed)
 
     # ==================== 还原配置 ====================
     def _restore_config_to_ui(self) -> None:
         cfg = self.controller.get_config()
+        # 还原代理提取地址
+        if cfg.api_fetch_url:
+            self.edt_api.setText(cfg.api_fetch_url)
         self.edt_test_url.setText(cfg.test_url)
         self.spn_interval.setValue(cfg.check_interval)
-        # auto_check 仅还原 UI 状态，但不自动启动检测循环
-        # （避免启动即进入检测；由用户手动勾选）
         # 若配置中 auto_check=True，则按配置启动
         if cfg.auto_check:
             self.chk_auto.setChecked(True)
@@ -225,6 +227,11 @@ class MainWindow(QMainWindow):
 
     def _on_check_all(self) -> None:
         self.controller.check_all_manual()
+
+    def _on_api_fetch_url_changed(self) -> None:
+        url = self.edt_api.text().strip()
+        self.controller.config.api_fetch_url = url
+        self.controller.save_config()
 
     def _on_auto_toggled(self, checked: bool) -> None:
         # 联动：禁用所有手动检测按钮
@@ -304,6 +311,7 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: N802
         try:
             # 保存当前 UI 配置
+            self.controller.config.api_fetch_url = self.edt_api.text().strip()
             self.controller.config.test_url = self.edt_test_url.text().strip() or self.controller.config.test_url
             self.controller.config.check_interval = self.spn_interval.value()
             self.controller.config.auto_check = self.chk_auto.isChecked()
