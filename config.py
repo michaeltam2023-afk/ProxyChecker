@@ -5,12 +5,25 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass, field, asdict
 from typing import Any, Dict
 
 
+def _resolve_app_root() -> str:
+    """获取程序根目录。
+
+    打包后（PyInstaller frozen）使用 exe 所在目录，
+    使 config.json / invalid_proxies.txt 生成在 exe 旁边，
+    而非临时解包目录 _MEIxxxx 中。
+    """
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
 # 程序根目录（所有持久化文件均放在此处）
-APP_ROOT: str = os.path.dirname(os.path.abspath(__file__))
+APP_ROOT: str = _resolve_app_root()
 CONFIG_FILE: str = os.path.join(APP_ROOT, "config.json")
 INVALID_PROXIES_FILE: str = os.path.join(APP_ROOT, "invalid_proxies.txt")
 

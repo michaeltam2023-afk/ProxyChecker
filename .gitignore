@@ -6,3 +6,10 @@
 /tests/__pycache__/*.pyc
 /utils/__pycache__/*.pyc
 /views/__pycache__/*.pyc
+
+# 打包产物
+/build/dist/
+/build/work/
+/build/__pycache__/
+/build/*.spec
+/build/icon.ico
