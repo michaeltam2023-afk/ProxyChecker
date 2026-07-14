@@ -13,3 +13,4 @@
 /build/__pycache__/
 /build/*.spec
 /build/icon.ico
+/build/ProxyTool.spec
