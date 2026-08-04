@@ -27,6 +27,9 @@ APP_ROOT: str = _resolve_app_root()
 CONFIG_FILE: str = os.path.join(APP_ROOT, "config.json")
 INVALID_PROXIES_FILE: str = os.path.join(APP_ROOT, "invalid_proxies.txt")
 
+# 应用版本号：发布时仅需在此处更新。
+APP_VERSION: str = "1.2.0"
+
 
 # 默认配置值
 DEFAULT_TEST_URL: str = "http://httpbin.org/get"

@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from config import MIN_CHECK_INTERVAL, MAX_CHECK_INTERVAL
+from config import APP_VERSION, MIN_CHECK_INTERVAL, MAX_CHECK_INTERVAL
 from controllers import ProxyController
 from models import ProxyModel
 from .log_widget import LogWidget
@@ -36,7 +36,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("代理IP定时检测工具")
+        self.setWindowTitle(f"代理IP定时检测工具 v{APP_VERSION}")
         self.resize(1000, 700)
 
         self.controller = ProxyController(self)
