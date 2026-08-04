@@ -50,7 +50,9 @@ jobs:
 
       - name: Build Windows package
         shell: pwsh
-        run: python build/build.py
+        env:
+          PYTHONUTF8: "1"
+        run: python -X utf8 build/build.py
 
       - name: Generate package checksum
         shell: pwsh
