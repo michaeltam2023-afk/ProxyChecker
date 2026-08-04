@@ -28,7 +28,7 @@ CONFIG_FILE: str = os.path.join(APP_ROOT, "config.json")
 INVALID_PROXIES_FILE: str = os.path.join(APP_ROOT, "invalid_proxies.txt")
 
 # 应用版本号：发布时仅需在此处更新。
-APP_VERSION: str = "1.2.0"
+APP_VERSION: str = "v1.0.1"
 
 
 # 默认配置值
