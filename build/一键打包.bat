@@ -6,7 +6,12 @@ REM  作用：安装依赖、转换图标、打包 exe，结果输出到 build\d
 REM ============================================================
 
 cd /d "%~dp0"
-python build.py
+REM 优先使用项目虚拟环境，确保打包解释器和项目依赖一致。
+if exist "%~dp0..\.even\Scripts\python.exe" (
+    "%~dp0..\.even\Scripts\python.exe" build.py
+) else (
+    python build.py
+)
 
 echo.
 echo ============================================

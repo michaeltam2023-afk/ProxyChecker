@@ -58,6 +58,17 @@ def ensure_package(package: str, import_name: str | None = None) -> None:
         )
 
 
+def ensure_runtime_dependencies() -> None:
+    """确保应用运行依赖存在，避免生成缺少 Qt 运行库的可执行文件。"""
+    dependencies = [
+        ("PySide6>=6.6.0", "PySide6"),
+        ("qasync>=0.27.0", "qasync"),
+        ("aiohttp>=3.9.0", "aiohttp"),
+    ]
+    for package, import_name in dependencies:
+        ensure_package(package, import_name)
+
+
 def convert_icon() -> None:
     """将 icon.jpg 转换为多尺寸 icon.ico，并保留 .ico 文件。"""
     if not os.path.exists(ICON_JPG):
@@ -131,6 +142,7 @@ def main() -> int:
     print("=" * 60)
     try:
         ensure_pip()
+        ensure_runtime_dependencies()
         ensure_package("pyinstaller", "PyInstaller")
         ensure_package("pillow", "PIL")
         convert_icon()
